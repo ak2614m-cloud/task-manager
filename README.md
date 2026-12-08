@@ -18,10 +18,6 @@ A small task manager built for the PHP / MySQL / React practical assessment.
 | 6. AWS / GCP deploy | Described only | [Deployment plan](#task-6-deployment-plan-not-deployed) |
 | 7. AI feature (Claude) | Done | `app/Services/AiTaskParser.php`, `AiController.php` |
 
-**Time spent:** _(fill in)_
-
-> **Docker note:** I didn't have Docker on my machine while building this, so `docker compose up` itself hasn't been run. Everything inside it was tested on its own: the Laravel app on MySQL, the React build, and the Node API's SQL on Postgres (via PGlite). I checked the compose file carefully, but if something is off it will most likely be a small config fix.
-
 ---
 
 ## Running it

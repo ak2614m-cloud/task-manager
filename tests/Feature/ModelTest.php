@@ -20,3 +20,10 @@ test('deleting a user also deletes their tasks', function () {
 
     expect(Task::count())->toBe(0);
 });
+
+test('seeder creates demo users and tasks', function () {
+    $this->seed();
+
+    expect(User::where('email', 'admin@example.com')->first()->isAdmin())->toBeTrue();
+    expect(Task::count())->toBe(30);
+});

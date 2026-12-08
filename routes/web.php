@@ -2,4 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'Welcome')->name('home');
+// This project is an API only. The React app lives in /frontend.
+Route::get('/', function () {
+    return response()->json(['app' => 'Task Manager API', 'docs' => 'See README.md']);
+});

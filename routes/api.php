@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AiController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\TaskController;
 use Illuminate\Support\Facades\Route;
@@ -25,4 +26,7 @@ Route::middleware('auth:api')->group(function () {
 
     // Admin only (checked inside the controller)
     Route::get('/admin/stats', [AdminController::class, 'stats']);
+
+    // Turn a sentence into a task draft using Claude
+    Route::post('/ai/parse-task', [AiController::class, 'parseTask']);
 });

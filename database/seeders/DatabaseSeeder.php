@@ -2,24 +2,40 @@
 
 namespace Database\Seeders;
 
+use App\Models\Role;
+use App\Models\Task;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $adminRole = Role::firstOrCreate(['name' => 'admin']);
+        $userRole = Role::firstOrCreate(['name' => 'user']);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        // Demo accounts, all with the password "password"
+        $admin = User::factory()->create([
+            'name' => 'Admin',
+            'email' => 'admin@example.com',
+            'role_id' => $adminRole->id,
         ]);
+
+        $alice = User::factory()->create([
+            'name' => 'Alice',
+            'email' => 'alice@example.com',
+            'role_id' => $userRole->id,
+        ]);
+
+        $bob = User::factory()->create([
+            'name' => 'Bob',
+            'email' => 'bob@example.com',
+            'role_id' => $userRole->id,
+        ]);
+
+        // Some random tasks for each user
+        foreach ([$admin, $alice, $bob] as $user) {
+            Task::factory()->count(10)->for($user)->create();
+        }
     }
 }

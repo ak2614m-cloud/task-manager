@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Task;
 use App\Models\User;
 use App\Services\AiTaskParser;
 
@@ -53,7 +54,7 @@ test('ai draft is not saved as a task', function () {
 
     $this->withToken($this->token)->postJson('/api/ai/parse-task', ['text' => 'something']);
 
-    expect(\App\Models\Task::count())->toBe(0);
+    expect(Task::count())->toBe(0);
 });
 
 test('a bad ai answer gives a friendly 422', function () {

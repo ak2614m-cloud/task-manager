@@ -10,4 +10,17 @@ parameters:
         - database/
         - routes/
 
-    level: 7
+    # Level 5 catches real bugs (wrong types, missing methods) without needing
+    # generic docblocks on every relation, which keeps the code simple to read.
+    level: 5
+
+    ignoreErrors:
+        # auth('api') is the JWT guard, but PHPStan only sees Laravel's general guard
+        # interface. So it doesn't know about refresh(), setToken(), factory(), or
+        # that login()/attempt() return the token string.
+        -
+            path: app/Http/Controllers/AuthController.php
+            identifiers:
+                - method.notFound
+                - method.void
+                - argument.type

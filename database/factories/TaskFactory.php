@@ -16,7 +16,8 @@ class TaskFactory extends Factory
             'description' => fake()->optional()->paragraph(),
             'status' => fake()->randomElement(Task::STATUSES),
             'priority' => fake()->randomElement(Task::PRIORITIES),
-            'due_date' => fake()->optional()->dateTimeBetween('now', '+1 month')?->format('Y-m-d'),
+            // About 7 out of 10 tasks get a due date
+            'due_date' => fake()->boolean(70) ? fake()->dateTimeBetween('now', '+1 month')->format('Y-m-d') : null,
         ];
     }
 }

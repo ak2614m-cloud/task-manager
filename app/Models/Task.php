@@ -12,6 +12,7 @@ class Task extends Model
 
     // Allowed values, used by validation and the factory
     public const STATUSES = ['todo', 'in-progress', 'done'];
+
     public const PRIORITIES = ['low', 'medium', 'high'];
 
     protected $fillable = ['user_id', 'title', 'description', 'status', 'priority', 'due_date'];

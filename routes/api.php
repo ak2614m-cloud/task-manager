@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\TaskController;
 use Illuminate\Support\Facades\Route;
@@ -21,4 +22,7 @@ Route::middleware('auth:api')->group(function () {
 
     // GET/POST /tasks, GET/PUT/PATCH/DELETE /tasks/{id}
     Route::apiResource('tasks', TaskController::class);
+
+    // Admin only (checked inside the controller)
+    Route::get('/admin/stats', [AdminController::class, 'stats']);
 });

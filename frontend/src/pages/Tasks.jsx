@@ -48,8 +48,14 @@ export default function Tasks() {
   async function changeStatus(task, newStatus) {
     try {
       const updated = await api(`/tasks/${task.id}`, { method: 'PUT', body: { status: newStatus } });
-      // Replace just this one task in the list
-      setTasks(tasks.map((t) => (t.id === task.id ? updated : t)));
+
+      if (status) {
+        // A filter is on, so the task may not belong in this list anymore - reload it
+        loadTasks();
+      } else {
+        // Replace just this one task in the list
+        setTasks(tasks.map((t) => (t.id === task.id ? updated : t)));
+      }
     } catch (err) {
       alert(err.message);
     }

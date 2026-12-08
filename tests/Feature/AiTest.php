@@ -93,3 +93,13 @@ test('ai returns 503 when the api call fails', function () {
         ->postJson('/api/ai/parse-task', ['text' => 'buy milk'])
         ->assertStatus(503);
 });
+
+test('ai parsing is rate limited so nobody can run up the api bill', function () {
+    fakeParser(['title' => 'Something', 'description' => null, 'priority' => 'low', 'due_date' => null]);
+
+    for ($i = 0; $i < 10; $i++) {
+        $this->withToken($this->token)->postJson('/api/ai/parse-task', ['text' => 'x'])->assertOk();
+    }
+
+    $this->withToken($this->token)->postJson('/api/ai/parse-task', ['text' => 'x'])->assertStatus(429);
+});

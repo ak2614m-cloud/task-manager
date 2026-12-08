@@ -97,3 +97,12 @@ test('auth rejects missing, wrong and expired tokens', () => {
   assert.strictEqual(runAuth(`Bearer ${wrong}`).res.statusCode, 401);
   assert.strictEqual(runAuth(`Bearer ${expired}`).res.statusCode, 401);
 });
+
+test('bad user_id and page values are rejected instead of crashing', () => {
+  assert.ok(validate({ user_id: 'abc' }).user_id);
+  assert.ok(validate({ user_id: '1.5' }).user_id);
+  assert.ok(validate({ user_id: ['2', '3'] }).user_id);
+  assert.ok(validate({ page: '1e30' }).page);
+  assert.ok(validate({ page: '99999999999999999999' }).page);
+  assert.deepStrictEqual(validate({ user_id: '3', page: '2' }), {});
+});

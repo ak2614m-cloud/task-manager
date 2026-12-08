@@ -22,12 +22,16 @@ services:
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p$$MYSQL_ROOT_PASSWORD"]
+      # 127.0.0.1 (not localhost) so it checks the real TCP port, not the temporary
+      # server MySQL runs on a socket during its first-time setup
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD"]
       interval: 5s
       timeout: 5s
       retries: 20
 
   api:
+    # If the database is still not ready on first boot, just try again
+    restart: on-failure
     build:
       context: .
       dockerfile: docker/api/Dockerfile
@@ -92,6 +96,7 @@ services:
       retries: 20
 
   node-api:
+    restart: on-failure
     build: ./node-api
     environment:
       PORT: 4000

@@ -115,3 +115,13 @@ test('refresh with a garbage token is rejected', function () {
 test('a request without the json accept header still gets a 401, not a redirect', function () {
     $this->get('/api/tasks')->assertUnauthorized();
 });
+
+test('login is rate limited to stop password guessing', function () {
+    User::factory()->create(['email' => 'sam@example.com']);
+
+    for ($i = 0; $i < 5; $i++) {
+        $this->postJson('/api/auth/login', ['email' => 'sam@example.com', 'password' => 'wrong'])->assertUnauthorized();
+    }
+
+    $this->postJson('/api/auth/login', ['email' => 'sam@example.com', 'password' => 'wrong'])->assertStatus(429);
+});

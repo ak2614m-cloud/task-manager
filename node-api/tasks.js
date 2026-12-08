@@ -14,16 +14,21 @@ function validate(query) {
 
   if (query.per_page !== undefined) {
     const perPage = Number(query.per_page);
-    if (!Number.isInteger(perPage) || perPage < 1 || perPage > 50) {
+    if (!Number.isSafeInteger(perPage) || perPage < 1 || perPage > 50) {
       errors.per_page = ['The per page field must be between 1 and 50.'];
     }
   }
 
   if (query.page !== undefined) {
     const page = Number(query.page);
-    if (!Number.isInteger(page) || page < 1) {
+    if (!Number.isSafeInteger(page) || page < 1) {
       errors.page = ['The page field must be at least 1.'];
     }
+  }
+
+  // Only admins use this, but a bad value should still be a 422, not a database error
+  if (query.user_id !== undefined && !Number.isSafeInteger(Number(query.user_id))) {
+    errors.user_id = ['The user id field must be an integer.'];
   }
 
   return errors;

@@ -111,11 +111,12 @@ curl -s "localhost:8000/api/tasks?status=todo" -H "Authorization: Bearer $TOKEN"
 - **Passwords** are hashed with bcrypt through Laravel's `hashed` cast, the same thing `password_hash()` does. Login uses `auth('api')->attempt()`, which works like `password_verify()`.
 - **JWT** via `php-open-source-saver/jwt-auth`, set up as the `api` guard in `config/auth.php`. I picked JWT so the same token could also be checked by the Node API without sharing a session store.
 - **Expiry:** access tokens last **15 minutes** (`JWT_TTL`). An expired token can be swapped at `/auth/refresh` for up to 2 weeks (`JWT_REFRESH_TTL`). After that the user has to log in again.
+- **Rate limits:** login allows 5 tries a minute (slows down password guessing) and the AI endpoint 10 calls a minute per user (each call costs money).
 - **Logout** puts the token on a blacklist (stored in Laravel's cache), so it stops working right away even though it hasn't expired. The same happens to the old token after a refresh.
 - **Roles:** the `roles` table has `admin` and `user`. Each user has one `role_id`. The role is also added to the token as a `role` claim, which the Node API uses.
 - **Who can do what:** `TaskPolicy` allows view/update/delete only for the task's owner or an admin, otherwise 403. In the list endpoint, normal users are always filtered to their own tasks, and they can't pass `user_id` to see someone else's. Only admins can create a task for another user or move a task between users.
 - **React side:** `ProtectedRoute` sends logged-out users to `/login`. `AdminRoute` and the navbar hide the Stats page from normal users. Hiding things in the UI is only for convenience; the API checks everything again.
-- **Silent refresh:** `frontend/src/api.js` adds the token to every request. On a 401 it calls `/auth/refresh` once and retries. If several requests fail together they share one refresh call, so they don't blacklist each other's new token. If the refresh fails, the user goes back to the login page.
+- **Silent refresh:** `frontend/src/api.js` adds the token to every request. On a 401 it calls `/auth/refresh` once and retries. If several requests get a 401 at the same moment, they share one refresh call instead of each blacklisting the other's new token. If the refresh fails, the user goes back to the login page.
 - **Where the token lives:** in `localStorage`. It's simple and works across tabs, but an XSS bug could read it. An httpOnly cookie would be safer, but it brings back CSRF handling, which felt like too much for this scope.
 
 ## Database (Task 3)
@@ -163,7 +164,7 @@ In tests the parser class is swapped for a fake (`tests/Feature/AiTest.php`), so
 
 ## Node.js / PostgreSQL version (Task 5)
 
-`node-api/` re-implements `GET /api/tasks` with Express and `pg`: same filters, pagination, role rules and response shape as Laravel. It checks the JWT with the same `JWT_SECRET`, so a token from the Laravel login works on both.
+`node-api/` re-implements `GET /api/tasks` with Express and `pg`: same filters, pagination and role rules as Laravel. The response has the same main fields (`data`, `current_page`, `per_page`, `total`, `last_page`), but not the extra link fields Laravel's paginator adds. It checks the JWT with the same `JWT_SECRET`, so a token from the Laravel login works on both.
 
 ```bash
 cd node-api
@@ -186,7 +187,10 @@ Differences I noticed while porting:
 | Owner info | Eager loading (2 queries) | One `JOIN` with `json_build_object` |
 | Errors | Laravel turns exceptions into JSON | Express 5 sends async errors to an error middleware |
 
-One limitation: the logout blacklist lives in Laravel's cache, which Node can't see. A logged-out token would still work on the Node API until it expires (at most 15 minutes). The fix would be to keep the blacklist somewhere both can read, like Redis.
+Two limitations, both because Node only reads the token and never asks Laravel:
+
+- The logout blacklist lives in Laravel's cache, which Node can't see. A logged-out token would still work on the Node API until it expires (at most 15 minutes). The fix would be to keep the blacklist somewhere both can read, like Redis.
+- The role is read from the token. A refreshed token keeps the claims it had, so if an admin were demoted, Node would still treat them as admin until they log in again. Laravel isn't affected because it reads the role from the database on every request.
 
 ## Task 6: deployment plan (not deployed)
 
@@ -204,9 +208,9 @@ This is what I would do on AWS, using free-tier services where possible:
 ## Tests
 
 ```bash
-php artisan test               # 45 Pest tests (SQLite in memory)
+php artisan test               # 47 Pest tests (SQLite in memory)
 composer test                  # same, plus Pint (code style) and PHPStan
-cd node-api && npm test        # 9 tests for the Node version
+cd node-api && npm test        # 10 tests for the Node version
 cd frontend && npm run build   # makes sure the React app builds
 ```
 

@@ -1,15 +1,15 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/blank-vue-starter-kit",
+    "name": "task-manager/api",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Task Manager REST API (Laravel + MySQL + JWT)",
     "keywords": [
         "laravel",
         "framework"
     ],
     "license": "MIT",
     "require": {
-        "php": "^8.3",
+        "php": "^8.4",
         "anthropic-ai/sdk": "^1.18",
         "fakerphp/faker": "^1.24",
         "laravel/framework": "^13.17",

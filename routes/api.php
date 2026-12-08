@@ -13,7 +13,8 @@ Route::get('/ping', function () {
 
 // Public auth routes
 Route::post('/auth/register', [AuthController::class, 'register']);
-Route::post('/auth/login', [AuthController::class, 'login']);
+// Max 5 login tries per minute, to slow down password guessing
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 Route::post('/auth/refresh', [AuthController::class, 'refresh']);
 
 // Everything below needs a valid token
@@ -28,5 +29,6 @@ Route::middleware('auth:api')->group(function () {
     Route::get('/admin/stats', [AdminController::class, 'stats']);
 
     // Turn a sentence into a task draft using Claude
-    Route::post('/ai/parse-task', [AiController::class, 'parseTask']);
+    // Limited to 10 a minute per user - every call costs money on the Claude API
+    Route::post('/ai/parse-task', [AiController::class, 'parseTask'])->middleware('throttle:10,1');
 });

@@ -9,6 +9,7 @@ class AdminController extends Controller
 {
     // GET /api/admin/stats - how many tasks each user has, split by status.
     // One GROUP BY query instead of counting in PHP or running a query per user.
+    // COUNT(CASE ...) only counts rows where the CASE gives a value (NULL is skipped).
     public function stats(Request $request)
     {
         if (! $request->user()->isAdmin()) {
@@ -20,9 +21,9 @@ class AdminController extends Controller
             ->leftJoin('tasks', 'tasks.user_id', '=', 'users.id')
             ->select('users.id as user_id', 'users.name', 'users.email')
             ->selectRaw('COUNT(tasks.id) as total')
-            ->selectRaw("SUM(CASE WHEN tasks.status = 'todo' THEN 1 ELSE 0 END) as todo")
-            ->selectRaw("SUM(CASE WHEN tasks.status = 'in-progress' THEN 1 ELSE 0 END) as in_progress")
-            ->selectRaw("SUM(CASE WHEN tasks.status = 'done' THEN 1 ELSE 0 END) as done")
+            ->selectRaw("COUNT(CASE WHEN tasks.status = 'todo' THEN 1 END) as todo")
+            ->selectRaw("COUNT(CASE WHEN tasks.status = 'in-progress' THEN 1 END) as in_progress")
+            ->selectRaw("COUNT(CASE WHEN tasks.status = 'done' THEN 1 END) as done")
             ->groupBy('users.id', 'users.name', 'users.email')
             ->orderBy('users.name')
             ->get();

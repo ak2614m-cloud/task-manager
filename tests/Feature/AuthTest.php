@@ -111,3 +111,7 @@ test('refresh gives a new token and the old one is rejected', function () {
 test('refresh with a garbage token is rejected', function () {
     $this->withToken('not-a-real-token')->postJson('/api/auth/refresh')->assertUnauthorized();
 });
+
+test('a request without the json accept header still gets a 401, not a redirect', function () {
+    $this->get('/api/tasks')->assertUnauthorized();
+});

@@ -24,8 +24,9 @@ test('stats count tasks per user and status', function () {
 
     $aliceRow = collect($response->json())->firstWhere('user_id', $alice->id);
 
-    expect((int) $aliceRow['total'])->toBe(3);
-    expect((int) $aliceRow['todo'])->toBe(2);
+    // Counts should be real numbers in the JSON, not strings
+    expect($aliceRow['total'])->toBe(3);
+    expect($aliceRow['todo'])->toBe(2);
     expect((int) $aliceRow['in_progress'])->toBe(0);
     expect((int) $aliceRow['done'])->toBe(1);
 

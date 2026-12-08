@@ -95,9 +95,9 @@ From `AdminController@stats` (`GET /api/admin/stats`):
 ```sql
 SELECT users.id AS user_id, users.name, users.email,
        COUNT(tasks.id) AS total,
-       SUM(CASE WHEN tasks.status = 'todo' THEN 1 ELSE 0 END)        AS todo,
-       SUM(CASE WHEN tasks.status = 'in-progress' THEN 1 ELSE 0 END) AS in_progress,
-       SUM(CASE WHEN tasks.status = 'done' THEN 1 ELSE 0 END)        AS done
+       COUNT(CASE WHEN tasks.status = 'todo' THEN 1 END)        AS todo,
+       COUNT(CASE WHEN tasks.status = 'in-progress' THEN 1 END) AS in_progress,
+       COUNT(CASE WHEN tasks.status = 'done' THEN 1 END)        AS done
 FROM users
 LEFT JOIN tasks ON tasks.user_id = users.id
 GROUP BY users.id, users.name, users.email
@@ -107,12 +107,13 @@ ORDER BY users.name;
 | table | type | key | ref | rows | Extra |
 |---|---|---|---|---|---|
 | users | ALL | NULL | NULL | 53 | Using temporary; Using filesort |
-| tasks | ref | tasks_user_id_status_created_at_index | users.id | 370 | Using index |
+| tasks | ref | tasks_user_id_status_created_at_index | users.id | 6676 | Using index |
 
 - `tasks` is **Using index**: everything the query needs from tasks (`user_id`, `status` and the `id`) is inside the composite index, because InnoDB stores the primary key in every secondary index. The task rows themselves are never read.
 - `users` is a full scan, which is expected because we want every user. The temporary table and filesort are for `GROUP BY` and `ORDER BY name` over 53 rows, which is cheap.
 - I used `LEFT JOIN` so users with zero tasks still show up with 0s.
-- All counts come from one query with `SUM(CASE ...)` instead of 3 separate `COUNT` queries per status, or loading all tasks into PHP and counting there.
+- All counts come from one query with `COUNT(CASE ...)` instead of 3 separate `COUNT` queries per status, or loading all tasks into PHP and counting there. `CASE` gives NULL for other statuses and `COUNT` skips NULLs.
+- I first wrote this with `SUM(CASE ... THEN 1 ELSE 0 END)`, but on MySQL `SUM` returns a DECIMAL, which came back as a string (`"2"`) in the JSON. `COUNT` always returns an integer.
 
 ---
 

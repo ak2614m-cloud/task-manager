@@ -6,8 +6,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use PHPOpenSourceSaver\JWTAuth\Contracts\JWTSubject;
 
-class User extends Authenticatable
+class User extends Authenticatable implements JWTSubject
 {
     use HasFactory;
 
@@ -33,5 +34,19 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role?->name === 'admin';
+    }
+
+    // --- Needed by the JWT package ---
+
+    // The value saved in the token's "sub" claim
+    public function getJWTIdentifier()
+    {
+        return $this->getKey();
+    }
+
+    // Extra data we put inside the token. The Node API reads "role" from here.
+    public function getJWTCustomClaims(): array
+    {
+        return ['role' => $this->role?->name];
     }
 }

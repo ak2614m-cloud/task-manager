@@ -48,3 +48,13 @@ function something()
 {
     // ..
 }
+
+/*
+| In a real server every request starts fresh. In tests all requests share
+| one app, so we clear the cached user and token between two requests.
+*/
+function resetAuth(): void
+{
+    auth()->forgetGuards();
+    app()->forgetInstance('tymon.jwt');
+}

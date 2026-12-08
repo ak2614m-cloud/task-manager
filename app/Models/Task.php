@@ -16,6 +16,12 @@ class Task extends Model
 
     protected $fillable = ['user_id', 'title', 'description', 'status', 'priority', 'due_date'];
 
+    // Same defaults as the database, so a new task shows them in the JSON right away
+    protected $attributes = [
+        'status' => 'todo',
+        'priority' => 'medium',
+    ];
+
     protected $casts = [
         'due_date' => 'date:Y-m-d',
     ];

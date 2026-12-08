@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\TaskController;
 use Illuminate\Support\Facades\Route;
 
 // Simple check that the API is up
@@ -17,4 +18,7 @@ Route::post('/auth/refresh', [AuthController::class, 'refresh']);
 Route::middleware('auth:api')->group(function () {
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::post('/auth/logout', [AuthController::class, 'logout']);
+
+    // GET/POST /tasks, GET/PUT/PATCH/DELETE /tasks/{id}
+    Route::apiResource('tasks', TaskController::class);
 });

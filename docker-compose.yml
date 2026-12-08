@@ -1,0 +1,112 @@
+# Runs the whole app with one command:  docker compose up --build
+#
+#   React app     http://localhost:3000
+#   Laravel API   http://localhost:8000/api
+#   Node API      http://localhost:4000/api/tasks
+#   phpMyAdmin    http://localhost:8081
+#
+# Settings come from the .env file next to this one. Every value has a default
+# so it also starts on a fresh clone. The default secrets are for local use only -
+# set your own APP_KEY, JWT_SECRET and passwords in .env for anything real.
+
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: task_manager
+      MYSQL_USER: task_user
+      MYSQL_PASSWORD: ${DOCKER_DB_PASSWORD:-secret}
+      MYSQL_ROOT_PASSWORD: ${DOCKER_DB_ROOT_PASSWORD:-rootsecret}
+    ports:
+      - "3307:3306" # 3307 on your machine, so it doesn't clash with a local MySQL
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api/Dockerfile
+    environment:
+      APP_NAME: "Task Manager"
+      APP_ENV: local
+      APP_DEBUG: "false"
+      APP_URL: http://localhost:8000
+      APP_KEY: ${APP_KEY:-base64:qvmmM9rT0BaqVc7xzM1R0z/CJ4in2tH1KsI06xgMeJA=}
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_DATABASE: task_manager
+      DB_USERNAME: task_user
+      DB_PASSWORD: ${DOCKER_DB_PASSWORD:-secret}
+      CACHE_STORE: database
+      JWT_SECRET: ${JWT_SECRET:-fe783516c5adffae3492f82ea1aa6378ca43f844268185b8f9b08ebfdeb4493e}
+      JWT_TTL: ${JWT_TTL:-15}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-opus-5-5}
+    ports:
+      - "8000:80"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    environment:
+      PMA_HOST: mysql
+    ports:
+      - "8081:80"
+    depends_on:
+      - mysql
+
+  # ----- Task 5: Node.js + PostgreSQL version of the task list -----
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: task_manager
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DOCKER_PG_PASSWORD:-secret}
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      # Creates the tables and sample data the first time
+      - ./node-api/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  node-api:
+    build: ./node-api
+    environment:
+      PORT: 4000
+      JWT_SECRET: ${JWT_SECRET:-fe783516c5adffae3492f82ea1aa6378ca43f844268185b8f9b08ebfdeb4493e}
+      PG_HOST: postgres
+      PG_PORT: 5432
+      PG_DATABASE: task_manager
+      PG_USER: postgres
+      PG_PASSWORD: ${DOCKER_PG_PASSWORD:-secret}
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  mysql-data:
+  postgres-data:

@@ -1,0 +1,20 @@
+{
+  "name": "task-manager-node-api",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Node.js + PostgreSQL version of the task listing endpoint",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --env-file=.env --watch index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "pg": "^8.16.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0"
+  }
+}

@@ -3,6 +3,7 @@
 use App\Models\Task;
 use App\Models\User;
 use App\Services\AiTaskParser;
+use Illuminate\Support\Facades\Http;
 
 // We never call the real Claude API in tests. Instead we replace
 // AiTaskParser with a fake that returns whatever the test wants.
@@ -102,4 +103,43 @@ test('ai parsing is rate limited so nobody can run up the api bill', function ()
     }
 
     $this->withToken($this->token)->postJson('/api/ai/parse-task', ['text' => 'x'])->assertStatus(429);
+});
+
+test('gemini is used when only a gemini key is set', function () {
+    config(['services.anthropic.key' => null, 'services.gemini.key' => 'test-key']);
+
+    Http::fake([
+        'generativelanguage.googleapis.com/*' => Http::response([
+            'candidates' => [[
+                'content' => ['parts' => [['text' => '{"title":"Buy milk","description":null,"priority":"low","due_date":null}']]],
+            ]],
+        ]),
+    ]);
+
+    $this->withToken($this->token)
+        ->postJson('/api/ai/parse-task', ['text' => 'buy milk'])
+        ->assertOk()
+        ->assertJson(['title' => 'Buy milk', 'priority' => 'low']);
+
+    Http::assertSent(fn ($request) => $request->hasHeader('x-goog-api-key', 'test-key'));
+});
+
+test('a blocked gemini answer gives a 422', function () {
+    config(['services.anthropic.key' => null, 'services.gemini.key' => 'test-key']);
+
+    Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['promptFeedback' => ['blockReason' => 'SAFETY']])]);
+
+    $this->withToken($this->token)
+        ->postJson('/api/ai/parse-task', ['text' => 'hmm'])
+        ->assertStatus(422);
+});
+
+test('a gemini server error gives a 503', function () {
+    config(['services.anthropic.key' => null, 'services.gemini.key' => 'test-key']);
+
+    Http::fake(['generativelanguage.googleapis.com/*' => Http::response([], 500)]);
+
+    $this->withToken($this->token)
+        ->postJson('/api/ai/parse-task', ['text' => 'buy milk'])
+        ->assertStatus(503);
 });

@@ -37,7 +37,7 @@ docker compose up --build
 
 On first start the API container runs the migrations and adds demo data. There's no manual setup. All settings come from environment variables. `docker-compose.yml` has local-only defaults so it works on a fresh clone; put your own `APP_KEY`, `JWT_SECRET` and passwords in `.env` for anything real.
 
-To try the AI feature, add `ANTHROPIC_API_KEY=...` to `.env` before starting.
+To try the AI feature, add `ANTHROPIC_API_KEY=...` (or `GEMINI_API_KEY=...`) to `.env` before starting.
 
 ### Option 2: Without Docker
 
@@ -134,7 +134,7 @@ On the **New Task** page there's a box where you can type something like _"remin
 
 How it works (`app/Services/AiTaskParser.php`):
 
-1. Laravel calls the Claude Messages API with the official `anthropic-ai/sdk` package. The model is set by `ANTHROPIC_MODEL` (default `claude-opus-5-5`) with low effort, since it's a simple job.
+1. Laravel calls the Claude Messages API with the official `anthropic-ai/sdk` package. The model is set by `ANTHROPIC_MODEL` (default `claude-opus-5-5`) with low effort, since it's a simple job. If only `GEMINI_API_KEY` is set, it calls Gemini's `generateContent` REST endpoint instead (model from `GEMINI_MODEL`), with the same prompt and JSON schema.
 2. **Prompt** (today's date is filled in so "tomorrow" or "next Friday" can become real dates):
 
    ```

@@ -26,7 +26,7 @@ class AiController extends Controller
         try {
             $draft = $parser->parse($request->text);
         } catch (\Throwable $e) {
-            Log::warning('Claude request failed: '.$e->getMessage());
+            Log::warning('AI request failed: '.$e->getMessage());
 
             return response()->json(['message' => 'AI is not available right now, please try again later.'], 503);
         }
